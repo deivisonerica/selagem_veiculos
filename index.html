@@ -1,1 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telejur - Dados de Selagem</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #3498db; --success: #25D366; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f7f6; margin: 0; padding: 15px; display: flex; justify-content: center; }
+        .container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 500px; }
+        .brand-header { text-align: center; margin-bottom: 20px; }
+        .brand-header h1 { color: var(--primary); margin: 0; font-size: 28px; letter-spacing: 1px; text-transform: uppercase; }
+        .brand-header p { color: var(--accent); margin: 0; font-size: 14px; font-weight: bold; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .full-width { grid-column: span 2; }
+        label { display: block; font-weight: bold; margin-bottom: 4px; color: var(--primary); font-size: 13px; }
+        select, input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
+        input[readonly] { background: #f2f2f2; }
+        .btn { width: 100%; padding: 15px; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 12px; }
+        .btn-whatsapp { background: var(--success); }
+        .btn-limpar { background: #95a5a6; margin-top: 8px; }
+        .campo-data { position: relative; }
+        .campo-data input[type="text"] { padding-right: 48px; }
+        .btn-cal { position: absolute; right: 0; top: 0; bottom: 0; width: 46px; border: none; background: transparent; font-size: 20px; cursor: pointer; }
+        .campo-data input[type="text"] { cursor: pointer; }
+        .cal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: center; justify-content: center; padding: 15px; }
+        .cal-overlay.aberto { display: flex; }
+        .cal-card { background: #fff; border-radius: 12px; padding: 14px; width: 100%; max-width: 320px; box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+        .cal-topo { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+        .cal-topo select { width: auto; flex: 1; padding: 8px; font-size: 14px; }
+        .cal-nav { border: none; background: #eef2f5; border-radius: 6px; width: 36px; height: 36px; font-size: 20px; cursor: pointer; }
+        .cal-semana, .cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+        .cal-semana span { font-size: 11px; font-weight: bold; color: #7f8c8d; padding: 4px 0; }
+        .cal-dia { border: 1px solid transparent; background: transparent; padding: 10px 0; border-radius: 6px; font-size: 14px; cursor: pointer; }
+        .cal-dia:hover { background: #eef2f5; }
+        .cal-dia.hoje { border-color: var(--accent); }
+        .cal-dia.sel { background: var(--accent); color: #fff; }
+        .cal-rodape { display: flex; justify-content: space-between; margin-top: 10px; }
+        .cal-rodape button { border: none; background: none; color: var(--accent); font-weight: bold; cursor: pointer; padding: 8px; font-size: 14px; }
+        .status-calc { font-size: 11px; font-weight: bold; margin-top: 4px; display: block; min-height: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="brand-header">
+        <h1>Telejur</h1>
+        <p>DADOS DE SELAGEM</p>
+    </div>
+
+    <form id="selForm">
+        <div class="form-grid">
+            <div class="full-width">
+                <label>Condutor (acompanhando a selagem)</label>
+                <select id="condutor" required>
+                    <option value="">-- Selecione --</option>
+                    <option value="Adriano Nascimento">Adriano Nascimento</option>
+                    <option value="Ezequiel Almeida">Ezequiel Almeida</option>
+                    <option value="Francivaldo Costa">Francivaldo Costa</option>
+                    <option value="Jeiel Lobato">Jeiel Lobato</option>
+                    <option value="Joelcinei Guimarães">Joelcinei Guimarães</option>
+                    <option value="Lafaiete de Souza">Lafaiete de Souza</option>
+                    <option value="Reginaldo Pereira">Reginaldo Pereira</option>
+                </select>
+            </div>
+
+            <div class="full-width">
+                <label>TST (responsável pela selagem)</label>
+                <input type="text" id="tst" value="Jean Soares" readonly>
+            </div>
+
+            <div class="full-width">
+                <label>Veículo (TAG)</label>
+                <select id="selectTag" required onchange="atualizarDadosVeiculo()">
+                    <option value="">-- Selecione --</option>
+                    <option value="TJUR 07">TJUR 07 - SKY MUNCK</option>
+                    <option value="TJUR 08">TJUR 08 - CAMINHONETE</option>
+                    <option value="TJUR 09">TJUR 09 - SKY MUNCK</option>
+                    <option value="TJUR 13">TJUR 13 - CAMINHONETE</option>
+                    <option value="TJUR 14">TJUR 14 - CAMINHONETE</option>
+                </select>
+            </div>
+
+            <div><label>Placa</label><input type="text" id="placa" readonly></div>
+            <div>
+                <label>Licenciamento (vencimento)</label>
+                <div class="campo-data">
+                    <input type="text" inputmode="none" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" title="Use o formato dd/mm/aaaa" required id="licenciamento" onclick="abrirCalendario('licenciamento')" oninput="mascaraData(this); calcularTudo()">
+                    <button type="button" class="btn-cal" onclick="abrirCalendario('licenciamento')" aria-label="Abrir calendário">📅</button>
+                </div>
+                <span id="calc_lic" class="status-calc"></span>
+            </div>
+
+            <div class="full-width">
+                <label>KM Atual</label>
+                <input type="text" id="km_atual" inputmode="numeric" required oninput="mascaraKM(this); calcularTudo()">
+            </div>
+
+            <div>
+                <label>Última troca de óleo (data)</label>
+                <div class="campo-data">
+                    <input type="text" inputmode="none" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" title="Use o formato dd/mm/aaaa" required id="data_troca" onclick="abrirCalendario('data_troca')" oninput="mascaraData(this)">
+                    <button type="button" class="btn-cal" onclick="abrirCalendario('data_troca')" aria-label="Abrir calendário">📅</button>
+                </div>
+            </div>
+            <div>
+                <label>Próxima troca (KM)</label>
+                <input type="text" id="prox_oleo" inputmode="numeric" required oninput="mascaraKM(this); calcularTudo()">
+                <span id="calc_oleo" class="status-calc"></span>
+            </div>
+
+            <div>
+                <label>Cor do Selo</label>
+                <select id="cor_selo" required>
+                    <option value="">-- Selecione --</option>
+                    <option value="Verde">Verde</option>
+                    <option value="Amarelo">Amarelo</option>
+                    <option value="Azul">Azul</option>
+                    <option value="Vermelho">Vermelho</option>
+                </select>
+            </div>
+            <div>
+                <label>Vencimento do Selo</label>
+                <div class="campo-data">
+                    <input type="text" inputmode="none" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" title="Use o formato dd/mm/aaaa" required id="val_selo" onclick="abrirCalendario('val_selo')" oninput="mascaraData(this); calcularTudo()">
+                    <button type="button" class="btn-cal" onclick="abrirCalendario('val_selo')" aria-label="Abrir calendário">📅</button>
+                </div>
+                <span id="calc_selo" class="status-calc"></span>
+            </div>
+
+            <div class="full-width">
+                <label>Validade do Extintor</label>
+                <div class="campo-data">
+                    <input type="text" inputmode="none" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" title="Use o formato dd/mm/aaaa" required id="val_extintor" onclick="abrirCalendario('val_extintor')" oninput="mascaraData(this); calcularTudo()">
+                    <button type="button" class="btn-cal" onclick="abrirCalendario('val_extintor')" aria-label="Abrir calendário">📅</button>
+                </div>
+                <span id="calc_ext" class="status-calc"></span>
+            </div>
+        </div>
+
+        <button type="button" class="btn btn-whatsapp" onclick="enviarWhatsapp()">ENVIAR POR WHATSAPP</button>
+        <button type="button" class="btn btn-limpar" onclick="limparForm()">LIMPAR</button>
+    </form>
+</div>
+
+<div id="calOverlay" class="cal-overlay" onclick="if (event.target === this) fecharCalendario()">
+    <div class="cal-card" role="dialog" aria-label="Escolher data">
+        <div class="cal-topo">
+            <button type="button" class="cal-nav" onclick="mudarMes(-1)" aria-label="Mês anterior">‹</button>
+            <select id="calMes" onchange="renderCalendario()"></select>
+            <select id="calAno" onchange="renderCalendario()"></select>
+            <button type="button" class="cal-nav" onclick="mudarMes(1)" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="cal-semana"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+        <div id="calDias" class="cal-dias"></div>
+        <div class="cal-rodape">
+            <button type="button" onclick="escolherHoje()">Hoje</button>
+            <button type="button" onclick="fecharCalendario()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const frota = {
+        "TJUR 07": { placa: "RWR3C75" },
+        "TJUR 08": { placa: "QVE5H48" },
+        "TJUR 09": { placa: "RXC6J04" },
+        "TJUR 13": { placa: "QVD4I38" },
+        "TJUR 14": { placa: "QVJ5J56" }
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function limparKM(v) {
+        if (!v) return 0;
+        const n = parseFloat(v.toString().replace(/\./g, '').replace(',', '.'));
+        return isNaN(n) ? 0 : n;
+    }
+
+    function formatarKM(v) {
+        if (v === null || v === undefined || v === "") return "";
+        return v.toString().replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    function mascaraKM(el) { el.value = formatarKM(el.value); }
+
+    // Máscara dd/mm/aaaa enquanto digita
+    function mascaraData(el) {
+        const n = el.value.replace(/\D/g, '').slice(0, 8);
+        let t = n;
+        if (n.length > 4) t = n.slice(0, 2) + '/' + n.slice(2, 4) + '/' + n.slice(4);
+        else if (n.length > 2) t = n.slice(0, 2) + '/' + n.slice(2);
+        el.value = t;
+        el.setCustomValidity(t.length === 10 && !brParaISO(t) ? 'Data inválida' : '');
+    }
+
+    // Converte dd/mm/aaaa em aaaa-mm-dd (vazio se for inválida)
+    function brParaISO(v) {
+        const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v || '');
+        if (!m) return '';
+        const d = +m[1], mes = +m[2], a = +m[3];
+        const dt = new Date(a, mes - 1, d);
+        if (dt.getFullYear() !== a || dt.getMonth() !== mes - 1 || dt.getDate() !== d) return '';
+        return `${m[3]}-${m[2]}-${m[1]}`;
+    }
+
+    // ===== Calendário em português (semana começa no domingo) =====
+    const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    let calCampo = null;
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    function hojeISO() {
+        const h = new Date();
+        return `${h.getFullYear()}-${pad2(h.getMonth() + 1)}-${pad2(h.getDate())}`;
+    }
+
+    function garantirAno(a) {
+        const sel = $('calAno');
+        if (![...sel.options].some(o => +o.value === a)) {
+            sel.add(new Option(a, a));
+            [...sel.options].sort((x, y) => x.value - y.value).forEach(o => sel.add(o));
+        }
+    }
+
+    function abrirCalendario(id) {
+        calCampo = id;
+        const iso = brParaISO($(id).value);
+        const base = iso ? new Date(iso + 'T00:00:00') : new Date();
+        const anoAtual = new Date().getFullYear();
+
+        $('calMes').innerHTML = MESES.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+        let anos = '';
+        for (let a = anoAtual - 5; a <= anoAtual + 15; a++) anos += `<option value="${a}">${a}</option>`;
+        $('calAno').innerHTML = anos;
+
+        garantirAno(base.getFullYear());
+        $('calMes').value = base.getMonth();
+        $('calAno').value = base.getFullYear();
+        renderCalendario();
+        $('calOverlay').classList.add('aberto');
+    }
+
+    function renderCalendario() {
+        const m = +$('calMes').value, a = +$('calAno').value;
+        const primeiroDia = new Date(a, m, 1).getDay();
+        const totalDias = new Date(a, m + 1, 0).getDate();
+        const selecionado = calCampo ? brParaISO($(calCampo).value) : '';
+        const hoje = hojeISO();
+
+        let html = '';
+        for (let i = 0; i < primeiroDia; i++) html += '<span></span>';
+        for (let d = 1; d <= totalDias; d++) {
+            const iso = `${a}-${pad2(m + 1)}-${pad2(d)}`;
+            const cls = (iso === selecionado ? ' sel' : '') + (iso === hoje ? ' hoje' : '');
+            html += `<button type="button" class="cal-dia${cls}" onclick="escolherDia('${iso}')">${d}</button>`;
+        }
+        $('calDias').innerHTML = html;
+    }
+
+    function mudarMes(delta) {
+        let m = +$('calMes').value + delta, a = +$('calAno').value;
+        if (m < 0) { m = 11; a--; }
+        if (m > 11) { m = 0; a++; }
+        garantirAno(a);
+        $('calMes').value = m;
+        $('calAno').value = a;
+        renderCalendario();
+    }
+
+    function escolherDia(iso) {
+        if (!calCampo) return;
+        const campo = $(calCampo);
+        campo.value = iso.split('-').reverse().join('/');
+        campo.setCustomValidity('');
+        fecharCalendario();
+        calcularTudo();
+    }
+
+    function escolherHoje() { escolherDia(hojeISO()); }
+
+    function fecharCalendario() {
+        $('calOverlay').classList.remove('aberto');
+        calCampo = null;
+    }
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharCalendario(); });
+
+    function diasAte(dataISO) {
+        const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+        return Math.ceil((new Date(dataISO + "T00:00:00") - hoje) / 86400000);
+    }
+
+    function statusData(dataISO, limiteAlerta) {
+        const d = diasAte(dataISO);
+        if (d <= 0) return { txt: "🔴 VENCIDO!", cor: "red" };
+        if (d <= limiteAlerta) return { txt: `⚠️ Vence em ${d} dias`, cor: "orange" };
+        return { txt: `✅ Vence em ${d} dias`, cor: "green" };
+    }
+
+    function mostrar(id, st) { $(id).innerText = st.txt; $(id).style.color = st.cor; }
+
+    function statusOleo() {
+        const km = limparKM($('km_atual').value);
+        const prox = limparKM($('prox_oleo').value);
+        if (!km || !prox) return null;
+        const saldo = Math.round(prox - km);
+        if (saldo <= 0) return { txt: `🔴 Troca vencida há ${formatarKM(Math.abs(saldo))} KM`, cor: "red" };
+        if (saldo <= 1000) return { txt: `⚠️ Trocar em ${formatarKM(saldo)} KM`, cor: "orange" };
+        return { txt: `✅ Restam ${formatarKM(saldo)} KM`, cor: "green" };
+    }
+
+    function calcularTudo() {
+        [['licenciamento', 'calc_lic', 30], ['val_selo', 'calc_selo', 10], ['val_extintor', 'calc_ext', 30]].forEach(([campo, saida, alerta]) => {
+            const iso = brParaISO($(campo).value);
+            if (iso) mostrar(saida, statusData(iso, alerta));
+            else $(saida).innerText = "";
+        });
+        const o = statusOleo();
+        if (o) mostrar('calc_oleo', o); else $('calc_oleo').innerText = "";
+    }
+
+    function atualizarDadosVeiculo() {
+        const v = frota[$('selectTag').value];
+        if (!v) return;
+        $('placa').value = v.placa;
+        $('cor_selo').value = "";
+        $('prox_oleo').value = "";
+        $('val_selo').value = "";
+        calcularTudo();
+    }
+
+    function montarTexto() {
+        const sep = "───────────────";
+        const cores = { VERDE: '🟢', AMARELO: '🟡', AZUL: '🔵', VERMELHO: '🔴' };
+        const cor = $('cor_selo').value;
+        const agora = new Date();
+        const dataHora = agora.toLocaleDateString('pt-BR') + " | " +
+            agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+        let t = `🔖 *DADOS DE SELAGEM*\n\n`;
+        t += `🚘 *${$('selectTag').value}* - ${$('placa').value}\n`;
+        t += `${dataHora}\n${sep}\n`;
+
+        t += `👨‍✈️ *CONDUTOR*\n`;
+        t += `*Nome:* ${$('condutor').value}\n`;
+        t += `🦺 *TST:* ${$('tst').value}\n${sep}\n`;
+
+        t += `📄 *LICENCIAMENTO*\n`;
+        t += `*Vencimento:* ${$('licenciamento').value}\n`;
+        t += `*Status:* ${$('calc_lic').innerText}\n${sep}\n`;
+
+        t += `🛣️ *QUILOMETRAGEM*\n`;
+        t += `*KM Atual:* ${$('km_atual').value} km\n${sep}\n`;
+
+        t += `🛢️ *ÓLEO*\n`;
+        t += `*Última troca:* ${$('data_troca').value}\n`;
+        t += `*Próx. troca:* ${$('prox_oleo').value} km\n`;
+        t += `*Status:* ${$('calc_oleo').innerText}\n${sep}\n`;
+
+        t += `🔖 *SELO*\n`;
+        t += `*Cor:* ${cores[cor.toUpperCase()] || '⚪'} ${cor}\n`;
+        t += `*Vencimento:* ${$('val_selo').value}\n`;
+        t += `*Status:* ${$('calc_selo').innerText}\n${sep}\n`;
+
+        t += `🧯 *EXTINTOR*\n`;
+        t += `*Validade:* ${$('val_extintor').value}\n`;
+        t += `*Status:* ${$('calc_ext').innerText}`;
+        return t;
+    }
+
+    // Cole aqui a URL do app da web gerada no Apps Script (termina em /exec)
+    const URL_PLANILHA = "COLE_AQUI_A_URL_DO_APP_DA_WEB";
+
+    function enviarPlanilha() {
+        const dados = {
+            condutor: $('condutor').value,
+            tst: $('tst').value,
+            veiculo: $('selectTag').value,
+            placa: $('placa').value,
+            licenciamento: brParaISO($('licenciamento').value),
+            km_atual: limparKM($('km_atual').value),
+            data_troca: brParaISO($('data_troca').value),
+            prox_oleo: limparKM($('prox_oleo').value),
+            cor_selo: $('cor_selo').value,
+            val_selo: brParaISO($('val_selo').value),
+            val_extintor: brParaISO($('val_extintor').value)
+        };
+        return fetch(URL_PLANILHA, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(dados)
+        });
+    }
+
+    function enviarWhatsapp() {
+        const f = $('selForm');
+        if (!f.checkValidity()) return f.reportValidity();
+        calcularTudo();
+        window.open("https://wa.me/?text=" + encodeURIComponent(montarTexto()), '_blank');
+        if (URL_PLANILHA.startsWith("http")) {
+            enviarPlanilha().catch(() => alert("Não foi possível salvar na planilha. Verifique a conexão."));
+        }
+    }
+
+    function limparForm() {
+        $('selForm').reset();
+        document.querySelectorAll('input').forEach(e => e.setCustomValidity(''));
+        document.querySelectorAll('.status-calc').forEach(e => e.innerText = "");
+    }
+</script>
+</body>
+</html>
 
