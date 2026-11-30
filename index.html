@@ -97,14 +97,14 @@
             </div>
 
             <div>
-                <label>Última troca de óleo (data)</label>
+                <label>Data última troca de óleo</label>
                 <div class="campo-data">
                     <input type="text" inputmode="none" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" title="Use o formato dd/mm/aaaa" required id="data_troca" onclick="abrirCalendario('data_troca')" oninput="mascaraData(this)">
                     <button type="button" class="btn-cal" onclick="abrirCalendario('data_troca')" aria-label="Abrir calendário">📅</button>
                 </div>
             </div>
             <div>
-                <label>Próxima troca (KM)</label>
+                <label>KM próx. troca óleo</label>
                 <input type="text" id="prox_oleo" inputmode="numeric" required oninput="mascaraKM(this); calcularTudo()">
                 <span id="calc_oleo" class="status-calc"></span>
             </div>
@@ -355,7 +355,7 @@
 
         t += `🛢️ *ÓLEO*\n`;
         t += `Data última troca: ${$('data_troca').value}\n`;
-        t += `KM Próx. troca: ${$('prox_oleo').value}\n`;
+        t += `KM próx. troca: ${$('prox_oleo').value}\n`;
         t += `Status: ${$('calc_oleo').innerText}\n${sep}\n`;
 
         t += `🔖 *SELO*\n`;
